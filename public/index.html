@@ -1,1 +1,87 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Titumir Random Chat</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      background: #1e293b;
+      padding: 12px 16px;
+      text-align: center;
+      border-bottom: 1px solid #334155;
+    }
+    header h1 { font-size: 1.25rem; color: #38bdf8; }
+    #status { font-size: 0.85rem; color: #cbd5e1; margin-top: 4px; }
 
+    .main-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 10px;
+      gap: 10px;
+    }
+
+    .videos {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      height: 38%;
+    }
+    .video-box {
+      position: relative;
+      background: #020617;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .label {
+      position: absolute;
+      bottom: 6px;
+      left: 8px;
+      background: rgba(0,0,0,0.6);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+    }
+
+    .chat-box {
+      flex: 1;
+      background: #1e293b;
+      border-radius: 10px;
+      padding: 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border: 1px solid #334155;
+    }
+    .msg {
+      max-width: 80%;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      word-wrap: break-word;
+    }
+    .msg.me { align-self: flex-end; background: #0284c7; color: #fff; }
+    .msg.stranger { align-self: flex-start; background: #334155; color: #f8fafc; }
+    .msg.system { align-self: center; background: transparent; color: #94a3b8; font-size: 0.8rem; }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+    }
