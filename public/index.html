@@ -11,7 +11,7 @@
       color: #f8fafc;
       display: flex;
       flex-direction: column;
-      height: 100vh;
+      height: 100dvh;
     }
     header {
       background: #1e293b;
@@ -19,7 +19,7 @@
       text-align: center;
       border-bottom: 1px solid #334155;
     }
-    header h1 { font-size: 1.25rem; color: #38bdf8; }
+    header h1 { font-size: 1.2rem; color: #38bdf8; }
     #status { font-size: 0.85rem; color: #cbd5e1; margin-top: 4px; }
 
     .main-container {
@@ -29,41 +29,16 @@
       overflow: hidden;
       padding: 10px;
       gap: 10px;
-    }
-
-    .videos {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      height: 38%;
-    }
-    .video-box {
-      position: relative;
-      background: #020617;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 1px solid #334155;
-    }
-    video {
+      max-width: 800px;
       width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .label {
-      position: absolute;
-      bottom: 6px;
-      left: 8px;
-      background: rgba(0,0,0,0.6);
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-size: 0.75rem;
+      margin: 0 auto;
     }
 
     .chat-box {
       flex: 1;
       background: #1e293b;
       border-radius: 10px;
-      padding: 10px;
+      padding: 12px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -71,32 +46,34 @@
       border: 1px solid #334155;
     }
     .msg {
-      max-width: 80%;
+      max-width: 82%;
       padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.9rem;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      line-height: 1.4;
       word-wrap: break-word;
     }
     .msg.me { align-self: flex-end; background: #0284c7; color: #fff; }
     .msg.stranger { align-self: flex-start; background: #334155; color: #f8fafc; }
-    .msg.system { align-self: center; background: transparent; color: #94a3b8; font-size: 0.8rem; }
+    .msg.system { align-self: center; background: transparent; color: #94a3b8; font-size: 0.82rem; }
 
     .controls {
       display: flex;
       gap: 8px;
     }
     button {
-      padding: 10px 14px;
+      padding: 11px 14px;
       border: none;
       border-radius: 8px;
       font-weight: bold;
       cursor: pointer;
       color: white;
+      font-size: 0.95rem;
     }
     #startBtn { background: #16a34a; flex: 1; }
     #nextBtn { background: #eab308; color: #000; flex: 1; }
     #stopBtn { background: #dc2626; flex: 1; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .input-row {
       display: flex;
@@ -104,45 +81,30 @@
     }
     #messageInput {
       flex: 1;
-      padding: 10px;
+      padding: 11px 12px;
       border-radius: 8px;
       border: 1px solid #334155;
       background: #0f172a;
       color: #fff;
       font-size: 0.95rem;
     }
-    #sendBtn { background: #2563eb; }
-
-    @media (max-width: 600px) {
-      .videos { height: 34%; }
-    }
+    #sendBtn { background: #2563eb; padding: 11px 18px; }
   </style>
 </head>
 <body>
 
   <header>
     <h1>Titumir Random Chat</h1>
-    <div id="status">শুরু করতে "Start" বাটনে চাপুন</div>
+    <div id="status">সার্ভারের সাথে সংযোগ হচ্ছে...</div>
   </header>
 
   <div class="main-container">
-    <div class="videos">
-      <div class="video-box">
-        <video id="localVideo" autoplay muted playsinline></video>
-        <div class="label">আপনি (You)</div>
-      </div>
-      <div class="video-box">
-        <video id="remoteVideo" autoplay playsinline></video>
-        <div class="label">অপরিচিত (Stranger)</div>
-      </div>
-    </div>
-
     <div class="chat-box" id="chatBox">
       <div class="msg system">Titumir Random Chat-এ স্বাগতম!</div>
     </div>
 
     <div class="controls">
-      <button id="startBtn">Start</button>
+      <button id="startBtn" disabled>Start</button>
       <button id="nextBtn" disabled>Next</button>
       <button id="stopBtn" disabled>Stop</button>
     </div>
@@ -156,7 +118,9 @@
   <script src="https://titumir-random-chat-msjk.onrender.com/socket.io/socket.io.js"></script>
   <script>
     const BACKEND_URL = "https://titumir-random-chat-msjk.onrender.com";
-    const socket = io(BACKEND_URL);
+    const socket = io(BACKEND_URL, {
+      transports: ["websocket", "polling"]
+    });
 
     const statusEl = document.getElementById("status");
     const chatBox = document.getElementById("chatBox");
@@ -165,15 +129,6 @@
     const stopBtn = document.getElementById("stopBtn");
     const messageInput = document.getElementById("messageInput");
     const sendBtn = document.getElementById("sendBtn");
-    const localVideo = document.getElementById("localVideo");
-    const remoteVideo = document.getElementById("remoteVideo");
-
-    let localStream = null;
-    let peerConnection = null;
-
-    const rtcConfig = {
-      iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
-    };
 
     function addMessage(text, type = "system") {
       const div = document.createElement("div");
@@ -183,59 +138,22 @@
       chatBox.scrollTop = chatBox.scrollHeight;
     }
 
-    async function initMedia() {
-      if (localStream) return true;
-      try {
-        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        localVideo.srcObject = localStream;
-        return true;
-      } catch (err) {
-        addMessage("ক্যামেরা বা মাইক্রোফোন চালু করা যায়নি। পারমিশন Allow করুন।", "system");
-        return false;
-      }
-    }
-
-    function createPeerConnection() {
-      peerConnection = new RTCPeerConnection(rtcConfig);
-      if (localStream) {
-        localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
-      }
-      peerConnection.ontrack = (event) => {
-        remoteVideo.srcObject = event.streams[0];
-      };
-      peerConnection.onicecandidate = (event) => {
-        if (event.candidate) {
-          socket.emit("ice-candidate", event.candidate);
-        }
-      };
-    }
-
-    function closePeer() {
-      if (peerConnection) {
-        peerConnection.close();
-        peerConnection = null;
-      }
-      remoteVideo.srcObject = null;
-    }
-
     function setChatEnabled(enabled) {
       messageInput.disabled = !enabled;
       sendBtn.disabled = !enabled;
     }
 
-    startBtn.onclick = async () => {
-      const ok = await initMedia();
-      if (!ok) return;
+    startBtn.onclick = () => {
       startBtn.disabled = true;
       nextBtn.disabled = false;
       stopBtn.disabled = false;
+      setChatEnabled(false);
       statusEl.textContent = "নতুন পার্টনার খোঁজা হচ্ছে...";
       addMessage("অপরিচিত কাউকে খোঁজা হচ্ছে...", "system");
       socket.emit("find-partner");
     };
 
     nextBtn.onclick = () => {
-      closePeer();
       setChatEnabled(false);
       statusEl.textContent = "নতুন পার্টনার খোঁজা হচ্ছে...";
       addMessage("নতুন কাউকে খোঁজা হচ্ছে...", "system");
@@ -243,7 +161,6 @@
     };
 
     stopBtn.onclick = () => {
-      closePeer();
       setChatEnabled(false);
       startBtn.disabled = false;
       nextBtn.disabled = true;
@@ -266,44 +183,19 @@
       if (e.key === "Enter") sendMessage();
     });
 
-    // Socket Events
     socket.on("connect", () => {
       statusEl.textContent = "সার্ভারের সাথে যুক্ত হয়েছে। Start বাটনে চাপুন।";
+      startBtn.disabled = false;
     });
 
     socket.on("connect_error", () => {
-      statusEl.textContent = "সার্ভারের সাথে সংযোগ হয়নি। কিছুক্ষণ অপেক্ষা করুন বা server.js চেক করুন।";
+      statusEl.textContent = "সার্ভার ঘুম থেকে উঠছে বা সংযোগ হচ্ছে না, একটু অপেক্ষা করুন...";
     });
 
-    socket.on("partner-found", async ({ initiator }) => {
-      statusEl.textContent = "যুক্ত হয়েছে! কথা বলা শুরু করুন।";
+    socket.on("partner-found", () => {
+      statusEl.textContent = "যুক্ত হয়েছে! মেসেজ পাঠান।";
       addMessage("একজনের সাথে যুক্ত হয়েছেন!", "system");
       setChatEnabled(true);
-      createPeerConnection();
-
-      if (initiator) {
-        const offer = await peerConnection.createOffer();
-        await peerConnection.setLocalDescription(offer);
-        socket.emit("offer", offer);
-      }
-    });
-
-    socket.on("offer", async (offer) => {
-      if (!peerConnection) createPeerConnection();
-      await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
-      const answer = await peerConnection.createAnswer();
-      await peerConnection.setLocalDescription(answer);
-      socket.emit("answer", answer);
-    });
-
-    socket.on("answer", async (answer) => {
-      await peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
-    });
-
-    socket.on("ice-candidate", async (candidate) => {
-      if (peerConnection) {
-        await peerConnection.addIceCandidate(new RTCIceCandidate(candidate));
-      }
     });
 
     socket.on("message", (msg) => {
@@ -311,7 +203,6 @@
     });
 
     socket.on("partner-left", () => {
-      closePeer();
       setChatEnabled(false);
       statusEl.textContent = "পার্টনার চলে গেছেন। Next বাটনে চাপুন।";
       addMessage("অপরিচিত ব্যক্তি চ্যাট ছেড়ে গেছেন।", "system");
