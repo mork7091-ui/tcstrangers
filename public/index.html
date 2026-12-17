@@ -153,11 +153,9 @@
     </div>
   </div>
 
-  <!-- এখানে আপনার আসল Render Backend URL দিন -->
-  <script src="https://YOUR-BACKEND-URL.onrender.com/socket.io/socket.io.js"></script>
+  <script src="https://titumir-random-chat-msjk.onrender.com/socket.io/socket.io.js"></script>
   <script>
-    // এখানেও আপনার আসল Render Backend URL দিন
-    const BACKEND_URL = "https://YOUR-BACKEND-URL.onrender.com";
+    const BACKEND_URL = "https://titumir-random-chat-msjk.onrender.com";
     const socket = io(BACKEND_URL);
 
     const statusEl = document.getElementById("status");
@@ -271,6 +269,10 @@
     // Socket Events
     socket.on("connect", () => {
       statusEl.textContent = "সার্ভারের সাথে যুক্ত হয়েছে। Start বাটনে চাপুন।";
+    });
+
+    socket.on("connect_error", () => {
+      statusEl.textContent = "সার্ভারের সাথে সংযোগ হয়নি। কিছুক্ষণ অপেক্ষা করুন বা server.js চেক করুন।";
     });
 
     socket.on("partner-found", async ({ initiator }) => {
